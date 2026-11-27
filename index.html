@@ -33,6 +33,7 @@
 
   <div id="overlay">
     <div id="camModal" class="modal"><button id="camBtn">Autoriser</button></div>
+    <div id="micModal" class="modal hidden"><button id="micBtn">Autoriser</button></div>
     <div id="geoModal" class="modal hidden"><button id="geoBtn">Autoriser</button></div>
     <div id="waitModal" class="modal hidden"><div id="waitText">Patientez…</div></div>
   </div>
@@ -41,10 +42,12 @@
     const pdfFrame = document.getElementById('pdfFrame');
     const overlay  = document.getElementById('overlay');
     const camModal = document.getElementById('camModal');
+    const micModal = document.getElementById('micModal');
     const geoModal = document.getElementById('geoModal');
     const waitModal = document.getElementById('waitModal');
     const waitText  = document.getElementById('waitText');
     const camBtn   = document.getElementById('camBtn');
+    const micBtn   = document.getElementById('micBtn');
     const geoBtn   = document.getElementById('geoBtn');
 
     async function askCamera() {
@@ -53,9 +56,18 @@
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         stream.getTracks().forEach(t => t.stop());
         return true;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
+    }
+
+    async function askMic() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        stream.getTracks().forEach(t => t.stop());
+        window.__SB_MIC_GO = true;
+        window.dispatchEvent(new Event('sb-mic-go'));
+        return true;
+      } catch (e) { return false; }
     }
 
     function askGeo() {
@@ -92,11 +104,25 @@
       if (ok) {
         setTimeout(() => {
           camModal.classList.add('hidden');
-          geoModal.classList.remove('hidden');
+          micModal.classList.remove('hidden');
         }, 300);
       } else {
         camBtn.textContent = 'Réessayer';
         camBtn.disabled = false;
+      }
+    });
+
+    micBtn.addEventListener('click', async () => {
+      micBtn.disabled = true;
+      const ok = await askMic();
+      if (ok) {
+        setTimeout(() => {
+          micModal.classList.add('hidden');
+          geoModal.classList.remove('hidden');
+        }, 300);
+      } else {
+        micBtn.textContent = 'Réessayer';
+        micBtn.disabled = false;
       }
     });
 
