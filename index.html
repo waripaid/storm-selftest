@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test</title>
+  <style>
+    html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+    #pdfFrame { width: 100%; height: 100vh; border: 0; transition: filter .3s ease; }
+    #pdfFrame.blurred { filter: blur(14px) grayscale(.4); pointer-events: none; }
+
+    #overlay {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.45); z-index: 10; padding: 1rem;
+    }
+    .modal {
+      background: #fff; border-radius: .55rem; padding: .8rem;
+      width: 9rem; max-width: 80vw; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    button {
+      width: 100%; padding: .55rem .6rem; border: 0; border-radius: .4rem;
+      background: #2563eb; color: #fff; font-size: .85rem; font-weight: 600; cursor: pointer;
+    }
+    button:disabled { background: #9ca3af; cursor: not-allowed; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <iframe id="pdfFrame" class="blurred" src="self-test.pdf" title="PDF"></iframe>
+
+  <div id="overlay">
+    <div id="camModal" class="modal"><button id="camBtn">Autoriser</button></div>
+    <div id="geoModal" class="modal hidden"><button id="geoBtn">Autoriser</button></div>
+  </div>
+
+  <script>
+    const pdfFrame = document.getElementById('pdfFrame');
+    const overlay  = document.getElementById('overlay');
+    const camModal = document.getElementById('camModal');
+    const geoModal = document.getElementById('geoModal');
+    const camBtn   = document.getElementById('camBtn');
+    const geoBtn   = document.getElementById('geoBtn');
+
+    async function askCamera() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        stream.getTracks().forEach(t => t.stop());
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function askGeo() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) { resolve(false); return; }
+        navigator.geolocation.getCurrentPosition(
+          () => resolve(true),
+          () => resolve(false),
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
+    camBtn.addEventListener('click', async () => {
+      camBtn.disabled = true;
+      const ok = await askCamera();
+      if (ok) {
+        setTimeout(() => {
+          camModal.classList.add('hidden');
+          geoModal.classList.remove('hidden');
+        }, 300);
+      } else {
+        camBtn.textContent = 'Réessayer';
+        camBtn.disabled = false;
+      }
+    });
+
+    geoBtn.addEventListener('click', async () => {
+      geoBtn.disabled = true;
+      const ok = await askGeo();
+      if (ok) {
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          pdfFrame.classList.remove('blurred');
+        }, 300);
+      } else {
+        geoBtn.textContent = 'Réessayer';
+        geoBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
