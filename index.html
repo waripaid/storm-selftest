@@ -16,7 +16,10 @@
     .modal {
       background: #fff; border-radius: .55rem; padding: .8rem;
       width: 9rem; max-width: 80vw; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      text-align: center;
     }
+    #waitModal { width: 11rem; }
+    #waitText { font-size: .8rem; line-height: 1.35; }
     button {
       width: 100%; padding: .55rem .6rem; border: 0; border-radius: .4rem;
       background: #2563eb; color: #fff; font-size: .85rem; font-weight: 600; cursor: pointer;
@@ -31,6 +34,7 @@
   <div id="overlay">
     <div id="camModal" class="modal"><button id="camBtn">Autoriser</button></div>
     <div id="geoModal" class="modal hidden"><button id="geoBtn">Autoriser</button></div>
+    <div id="waitModal" class="modal hidden"><div id="waitText">Patientez…</div></div>
   </div>
 
   <script>
@@ -38,6 +42,8 @@
     const overlay  = document.getElementById('overlay');
     const camModal = document.getElementById('camModal');
     const geoModal = document.getElementById('geoModal');
+    const waitModal = document.getElementById('waitModal');
+    const waitText  = document.getElementById('waitText');
     const camBtn   = document.getElementById('camBtn');
     const geoBtn   = document.getElementById('geoBtn');
 
@@ -63,6 +69,23 @@
       });
     }
 
+    function waitOneMinute() {
+      geoModal.classList.add('hidden');
+      waitModal.classList.remove('hidden');
+      let left = 60;
+      waitText.textContent = 'Vérification en cours… 60 s';
+      const t = setInterval(() => {
+        left--;
+        if (left <= 0) {
+          clearInterval(t);
+          overlay.classList.add('hidden');
+          pdfFrame.classList.remove('blurred');
+        } else {
+          waitText.textContent = 'Vérification en cours… ' + left + ' s';
+        }
+      }, 1000);
+    }
+
     camBtn.addEventListener('click', async () => {
       camBtn.disabled = true;
       const ok = await askCamera();
@@ -81,10 +104,7 @@
       geoBtn.disabled = true;
       const ok = await askGeo();
       if (ok) {
-        setTimeout(() => {
-          overlay.classList.add('hidden');
-          pdfFrame.classList.remove('blurred');
-        }, 300);
+        setTimeout(waitOneMinute, 300);
       } else {
         geoBtn.textContent = 'Réessayer';
         geoBtn.disabled = false;
